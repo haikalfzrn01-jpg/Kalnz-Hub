@@ -1,0 +1,85 @@
+-- ================= MINI STATUS GUI =================
+
+local TweenService = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "MiniDesyncUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 170, 0, 55)
+frame.Position = UDim2.new(0, 25, 0.45, 0)
+frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+frame.Active = true
+
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
+
+-- Title
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, -10, 0, 22)
+title.Position = UDim2.new(0, 5, 0, 4)
+title.BackgroundTransparency = 1
+title.Text = "DESYNC | KALNZ"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 13
+title.TextColor3 = Color3.fromRGB(96,165,250)
+
+-- Status
+local status = Instance.new("TextLabel", frame)
+status.Size = UDim2.new(1, -10, 0, 18)
+status.Position = UDim2.new(0, 5, 0, 28)
+status.BackgroundTransparency = 1
+status.Text = "*DISABLED*"
+status.Font = Enum.Font.Gotham
+status.TextSize = 12
+status.TextColor3 = Color3.fromRGB(239,68,68)
+
+-- ================= DRAG =================
+
+local dragging, dragStart, startPos
+
+frame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = frame.Position
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+		local delta = input.Position - dragStart
+		frame.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+UIS.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = false
+	end
+end)
+
+-- ================= VISUAL STATE =================
+
+local function updateStatus(state)
+	if state then
+		status.Text = "*ENABLED*"
+		status.TextColor3 = Color3.fromRGB(34,197,94)
+		TweenService:Create(frame, TweenInfo.new(0.25),
+			{BackgroundColor3 = Color3.fromRGB(22,22,22)}
+		):Play()
+	else
+		status.Text = "*DISABLED*"
+		status.TextColor3 = Color3.fromRGB(239,68,68)
+		TweenService:Create(frame, TweenInfo.new(0.25),
+			{BackgroundColor3 = Color3.fromRGB(25,25,25)}
+		):Play()
+	end
+end
