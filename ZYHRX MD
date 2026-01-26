@@ -1,0 +1,691 @@
+--[[
+ZYHRX HUB | PRISON LIFE [BETA]
+Enhanced Script with Rayfield GUI
+
+Aimbot System + Enhanced NoClip + Gun Detection
+]]
+
+-- Load Rayfield Library
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- Variables
+_G.HeadSize = 10
+_G.Disabled = true
+local TargetPlayers = {}
+local TeamColors = true
+
+-- Aimbot Variables
+local AimbotEnabled = false
+local AimbotTarget = "Police"
+local FOVSize = 200
+
+-- Movement Variables
+local WalkSpeedEnabled = false
+local CustomWalkSpeed = 16
+local NoClipEnabled = false
+local InfiniteJumpEnabled = false
+
+-- Teleport Cooldown Variables
+local LastTeleportTime = 0
+local LastRespawnTime = tick()
+local TeleportCooldown = 10
+local RespawnCooldown = 15
+
+-- Gun Farm Variables
+local GunFarmDelay = 1
+
+-- Character Variables
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+local Humanoid = Character:WaitForChild("Humanoid")
+
+-- Team Color Configuration
+local TeamColorConfig = {
+["Police"] = Color3.fromRGB(30, 144, 255),
+["Guard"] = Color3.fromRGB(30, 144, 255),
+["Inmates"] = Color3.fromRGB(255, 140, 0),
+["Inmate"] = Color3.fromRGB(255, 140, 0),
+["Criminal"] = Color3.fromRGB(255, 50, 50),
+["Criminals"] = Color3.fromRGB(255, 50, 50)
+}
+
+-- Teleport Locations
+local TeleportLocations = {
+{Name="Cafeteria", CFrame=CFrame.new(901.99, 99.98, 2274.39)},
+{Name="Yard", CFrame=CFrame.new(795.83, 97.99, 2478.23)},
+{Name="Entrance", CFrame=CFrame.new(653.06, 98.01, 2271.77)},
+{Name="Inside Prison", CFrame=CFrame.new(917.27, 99.98, 2426.91)},
+{Name="Guard Tower", CFrame=CFrame.new(501.76, 125.83, 2071.46)},
+{Name="Guard Tower 2", CFrame=CFrame.new(822.30, 125.83, 2588.61)},
+{Name="Police Room", CFrame=CFrame.new(804.64, 108.18, 2243.25)},
+{Name="Police Room 2", CFrame=CFrame.new(788.21, 99.98, 2217.26)},
+{Name="Criminal Spawn", CFrame=CFrame.new(-974.13, 108.32, 2048.20)}
+}
+
+-- Gun Locations
+local GunLocations_NoGamepass = {
+{Name="AK47", CFrame=CFrame.new(-931.79, 91.27, 2039.25), ToolName="AK-47"},
+{Name="Remington 870", CFrame=CFrame.new(-938.99, 91.27, 2039.25), ToolName="Remington 870"},
+{Name="MP5", CFrame=CFrame.new(-910.50, 91.27, 2040.00), ToolName="MP5"}
+}
+
+local GunLocations_Gamepass = {
+{Name="M4A1", CFrame=CFrame.new(847.49, 97.85, 2229.39), ToolName="M4A1"},
+{Name="M700 Police", CFrame=CFrame.new(835.79, 97.85, 2229.39), ToolName="Sniper"},
+{Name="M700 Criminal", CFrame=CFrame.new(-920.05, 91.97, 2036.42), ToolName="Sniper"},
+{Name="FAL", CFrame=CFrame.new(-902.70, 91.25, 2047.55), ToolName="FAL"}
+}
+
+-- Print Script Loaded
+print("=================================")
+print("ZYHRX HUB [BETA]")
+print("> PRISON LIFE SCRIPT")
+print("Script Loaded Successfully!")
+print("=================================")
+
+-- Create Window
+local Window = Rayfield:CreateWindow({
+Name = "ZYHRX HUB [BETA] | PRISON LIFE",
+LoadingTitle = "ZYHRX HUB Loading...",
+LoadingSubtitle = "> PRISON LIFE SCRIPT",
+ConfigurationSaving = {
+Enabled = true,
+FolderName = "ZYHRX_HUB",
+FileName = "PrisonLife_Config"
+},
+Discord = {
+Enabled = false
+},
+KeySystem = false
+})
+
+-- MAIN Tab
+local MainTab = Window:CreateTab("MAIN", 4483362458)
+
+local HitboxSection = MainTab:CreateSection("Hitbox Settings")
+
+local HitboxToggle = MainTab:CreateToggle({
+Name = "Enable Hitbox",
+CurrentValue = false,
+Flag = "HitboxToggle",
+Callback = function(Value)
+_G.Disabled = not Value
+
+if _G.Disabled then
+for _, player in ipairs(TargetPlayers) do
+if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+local HRP = player.Character.HumanoidRootPart
+HRP.Size = Vector3.new(2, 2, 1)
+HRP.Transparency = 0
+HRP.BrickColor = BrickColor.new("Medium stone grey")
+HRP.Material = Enum.Material.Plastic
+HRP.CanCollide = true
+end
+end
+print("[Hitbox] Disabled - All hitboxes reset")
+else
+print("[Hitbox] Enabled - Size: " .. _G.HeadSize)
+end
+
+Rayfield:Notify({
+Title = "Hitbox",
+Content = Value and "Hitbox Enabled" or "Hitbox Disabled",
+Duration = 2,
+Image = 4483362458
+})
+
+end
+
+})
+
+local HitboxSlider = MainTab:CreateSlider({
+Name = "Hitbox Size",
+Range = {0.5, 15},
+Increment = 0.5,
+Suffix = " studs",
+CurrentValue = 10,
+Flag = "HitboxSize",
+Callback = function(Value)
+_G.HeadSize = Value
+print("[Hitbox] Size changed to: " .. _G.HeadSize)
+end
+})
+
+local TeamColorToggle = MainTab:CreateToggle({
+Name = "Team Color ESP",
+CurrentValue = true,
+Flag = "TeamColorToggle",
+Callback = function(Value)
+TeamColors = Value
+print("[Team Color ESP] " .. (Value and "Enabled" or "Disabled"))
+
+Rayfield:Notify({
+Title = "Team Color ESP",
+Content = Value and "Team Colors Enabled" or "Team Colors Disabled",
+Duration = 2,
+Image = 4483362458
+})
+end
+
+})
+
+local AimbotSection = MainTab:CreateSection("Aimbot Settings")
+
+local AimbotPoliceToggle = MainTab:CreateToggle({
+Name = "Aimbot Police/Guard",
+CurrentValue = false,
+Flag = "AimbotPolice",
+Callback = function(Value)
+if Value then
+AimbotEnabled = true
+AimbotTarget = "Police"
+print("[Aimbot] Enabled - Target: Police/Guard")
+Rayfield:Notify({
+Title = "Aimbot",
+Content = "Targeting Police/Guard",
+Duration = 2,
+Image = 4483362458
+})
+else
+AimbotEnabled = false
+print("[Aimbot] Disabled")
+end
+end
+})
+
+local AimbotInmatesToggle = MainTab:CreateToggle({
+Name = "Aimbot Inmates",
+CurrentValue = false,
+Flag = "AimbotInmates",
+Callback = function(Value)
+if Value then
+AimbotEnabled = true
+AimbotTarget = "Inmates"
+print("[Aimbot] Enabled - Target: Inmates")
+Rayfield:Notify({
+Title = "Aimbot",
+Content = "Targeting Inmates",
+Duration = 2,
+Image = 4483362458
+})
+else
+AimbotEnabled = false
+print("[Aimbot] Disabled")
+end
+end
+})
+
+local AimbotCriminalToggle = MainTab:CreateToggle({
+Name = "Aimbot Criminal",
+CurrentValue = false,
+Flag = "AimbotCriminal",
+Callback = function(Value)
+if Value then
+AimbotEnabled = true
+AimbotTarget = "Criminal"
+print("[Aimbot] Enabled - Target: Criminal")
+Rayfield:Notify({
+Title = "Aimbot",
+Content = "Targeting Criminal",
+Duration = 2,
+Image = 4483362458
+})
+else
+AimbotEnabled = false
+print("[Aimbot] Disabled")
+end
+end
+})
+
+local InfoSection = MainTab:CreateSection("Team Colors Info")
+
+MainTab:CreateLabel("🔵 Police/Guard = Dodger Blue")
+MainTab:CreateLabel("🟠 Inmates = Orange")
+MainTab:CreateLabel("🔴 Criminal = Red")
+
+-- MISC Tab
+local MiscTab = Window:CreateTab("MISC", 4483362458)
+
+local MovementSection = MiscTab:CreateSection("Movement Settings")
+
+local WalkSpeedToggle = MiscTab:CreateToggle({
+Name = "WalkSpeed",
+CurrentValue = false,
+Flag = "WalkSpeedToggle",
+Callback = function(Value)
+WalkSpeedEnabled = Value
+print("[WalkSpeed] " .. (Value and "Enabled" or "Disabled") .. " - Speed: " .. CustomWalkSpeed)
+
+if not Value then
+Character = LocalPlayer.Character
+if Character then
+local Hum = Character:FindFirstChild("Humanoid")
+if Hum then
+Hum.WalkSpeed = 16
+end
+end
+end
+
+Rayfield:Notify({
+Title = "WalkSpeed",
+Content = Value and "WalkSpeed Enabled" or "WalkSpeed Disabled",
+Duration = 2,
+Image = 4483362458
+})
+
+end
+
+})
+
+local WalkSpeedSlider = MiscTab:CreateSlider({
+Name = "WalkSpeed Value",
+Range = {16, 200},
+Increment = 1,
+Suffix = " speed",
+CurrentValue = 16,
+Flag = "WalkSpeed",
+Callback = function(Value)
+CustomWalkSpeed = Value
+print("[WalkSpeed] Speed value set to: " .. CustomWalkSpeed)
+end
+})
+
+local NoClipToggle = MiscTab:CreateToggle({
+Name = "NoClip [MAX LEVEL]",
+CurrentValue = false,
+Flag = "NoClipToggle",
+Callback = function(Value)
+NoClipEnabled = Value
+print("[NoClip MAX] " .. (Value and "Enabled" or "Disabled"))
+
+Rayfield:Notify({
+Title = "NoClip [MAX LEVEL]",
+Content = Value and "NoClip MAX Enabled" or "NoClip MAX Disabled",
+Duration = 2,
+Image = 4483362458
+})
+end
+
+})
+
+local InfiniteJumpToggle = MiscTab:CreateToggle({
+Name = "Infinite Jump",
+CurrentValue = false,
+Flag = "InfiniteJumpToggle",
+Callback = function(Value)
+InfiniteJumpEnabled = Value
+print("[Infinite Jump] " .. (Value and "Enabled" or "Disabled"))
+
+Rayfield:Notify({
+Title = "Infinite Jump",
+Content = Value and "Infinite Jump Enabled" or "Infinite Jump Disabled",
+Duration = 2,
+Image = 4483362458
+})
+end
+
+})
+
+-- TELEPORT Tab
+local TeleportTab = Window:CreateTab("TELEPORT", 4483362458)
+
+local LocationSection = TeleportTab:CreateSection("Locations")
+
+for _, location in pairs(TeleportLocations) do
+TeleportTab:CreateButton({
+Name = location.Name,
+Callback = function()
+TeleportToLocation(location.Name, location.CFrame)
+end
+})
+end
+
+-- GUN Tab
+local GunTab = Window:CreateTab("GUN", 4483362458)
+
+local NoGamepassSection = GunTab:CreateSection("Guns (No Gamepass)")
+
+for _, gun in pairs(GunLocations_NoGamepass) do
+GunTab:CreateButton({
+Name = gun.Name,
+Callback = function()
+TeleportToGun(gun.Name, gun.CFrame, gun.ToolName)
+end
+})
+end
+
+local GamepassSection = GunTab:CreateSection("Guns (Gamepass)")
+
+for _, gun in pairs(GunLocations_Gamepass) do
+GunTab:CreateButton({
+Name = gun.Name,
+Callback = function()
+TeleportToGun(gun.Name, gun.CFrame, gun.ToolName)
+end
+})
+end
+
+-- Functions
+local function GetTeamColor(player)
+if not TeamColors then
+return Color3.fromRGB(30, 144, 255)
+end
+
+local team = player.Team
+if team then
+local teamName = team.Name
+return TeamColorConfig[teamName] or Color3.fromRGB(255, 255, 255)
+end
+
+return Color3.fromRGB(255, 255, 255)
+
+end
+
+local function UpdateTargetPlayers()
+TargetPlayers = {}
+for _, player in ipairs(Players:GetPlayers()) do
+if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+table.insert(TargetPlayers, player)
+end
+end
+end
+
+local function CheckTeleportCooldown()
+local currentTime = tick()
+local timeSinceRespawn = currentTime - LastRespawnTime
+local timeSinceTeleport = currentTime - LastTeleportTime
+
+if timeSinceRespawn < RespawnCooldown then
+local remaining = math.ceil(RespawnCooldown - timeSinceRespawn)
+Rayfield:Notify({
+Title = "Teleport Cooldown",
+Content = "Wait " .. remaining .. "s after respawn",
+Duration = 3,
+Image = 4483362458
+})
+print("[Teleport] Cooldown active - Wait " .. remaining .. "s after respawn")
+return false
+end
+
+if timeSinceTeleport < TeleportCooldown then
+local remaining = math.ceil(TeleportCooldown - timeSinceTeleport)
+Rayfield:Notify({
+Title = "Teleport Cooldown",
+Content = "Wait " .. remaining .. "s between teleports",
+Duration = 3,
+Image = 4483362458
+})
+print("[Teleport] Cooldown active - Wait " .. remaining .. "s between teleports")
+return false
+end
+
+return true
+
+end
+
+function TeleportToLocation(name, cframe)
+if not CheckTeleportCooldown() then
+return
+end
+
+Character = LocalPlayer.Character
+if Character and Character:FindFirstChild("HumanoidRootPart") then
+Character.HumanoidRootPart.CFrame = cframe
+LastTeleportTime = tick()
+print("[Teleport] Successfully teleported to: " .. name)
+
+Rayfield:Notify({
+Title = "Teleported",
+Content = "Teleported to " .. name,
+Duration = 2,
+Image = 4483362458
+})
+
+end
+
+end
+
+function TeleportToGun(name, cframe, toolName)
+Character = LocalPlayer.Character
+if Character and Character:FindFirstChild("HumanoidRootPart") then
+local OriginalCFrame = Character.HumanoidRootPart.CFrame
+local Backpack = LocalPlayer:FindFirstChild("Backpack")
+
+local hadGunBefore = false
+if Backpack then
+for _, tool in pairs(Backpack:GetChildren()) do
+if tool:IsA("Tool") and (tool.Name == toolName or string.find(tool.Name, toolName)) then
+hadGunBefore = true
+break
+end
+end
+end
+
+Character.HumanoidRootPart.CFrame = cframe
+print("[Gun Farm] Teleporting to: " .. name)
+
+task.wait(GunFarmDelay)
+
+Character.HumanoidRootPart.CFrame = OriginalCFrame
+
+task.wait(0.3)
+local hasGunNow = false
+if Backpack then
+for _, tool in pairs(Backpack:GetChildren()) do
+if tool:IsA("Tool") and (tool.Name == toolName or string.find(tool.Name, toolName)) then
+hasGunNow = true
+break
+end
+end
+end
+
+if not hasGunNow and Character then
+local equippedTool = Character:FindFirstChildOfClass("Tool")
+if equippedTool and (equippedTool.Name == toolName or string.find(equippedTool.Name, toolName)) then
+hasGunNow = true
+end
+end
+
+if hasGunNow and not hadGunBefore then
+print("[Gun Farm] ✅ SUCCESS - Picked up: " .. name)
+Rayfield:Notify({
+Title = "Gun Pickup SUCCESS",
+Content = "✅ Picked up " .. name,
+Duration = 2,
+Image = 4483362458
+})
+else
+print("[Gun Farm] ❌ FAILED - Could not pick up: " .. name)
+Rayfield:Notify({
+Title = "Gun Pickup FAILED",
+Content = "❌ Failed to pick up " .. name,
+Duration = 2,
+Image = 4483362458
+})
+end
+
+end
+
+end
+
+local function GetClosestPlayerToMouse()
+local closestPlayer = nil
+local shortestDistance = math.huge
+
+for _, player in ipairs(Players:GetPlayers()) do
+if player ~= LocalPlayer and player.Character then
+local character = player.Character
+local head = character:FindFirstChild("Head")
+local humanoid = character:FindFirstChild("Humanoid")
+
+if head and humanoid and humanoid.Health > 0 then
+local targetTeam = false
+if player.Team then
+local teamName = player.Team.Name
+if AimbotTarget == "Police" and (teamName == "Police" or teamName == "Guard") then
+targetTeam = true
+elseif AimbotTarget == "Inmates" and (teamName == "Inmates" or teamName == "Inmate") then
+targetTeam = true
+elseif AimbotTarget == "Criminal" and (teamName == "Criminal" or teamName == "Criminals") then
+targetTeam = true
+end
+end
+
+if targetTeam then
+local screenPoint, onScreen = Camera:WorldToViewportPoint(head.Position)
+
+if onScreen then
+local mousePos = UserInputService:GetMouseLocation()
+local distance = (Vector2.new(screenPoint.X, screenPoint.Y) - mousePos).Magnitude
+
+if distance < FOVSize and distance < shortestDistance then
+closestPlayer = player
+shortestDistance = distance
+end
+end
+
+end
+
+end
+
+end
+
+end
+
+return closestPlayer
+
+end
+
+-- Main Loops
+RunService.RenderStepped:Connect(function()
+if not _G.Disabled then
+for _, player in ipairs(TargetPlayers) do
+if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+local HRP = player.Character.HumanoidRootPart
+
+HRP.Size = Vector3.new(_G.HeadSize, _G.HeadSize, _G.HeadSize)
+HRP.Transparency = 0.7
+HRP.Color = GetTeamColor(player)
+HRP.Material = Enum.Material.Neon
+HRP.CanCollide = false
+end
+end
+end
+
+if AimbotEnabled then
+local target = GetClosestPlayerToMouse()
+if target and target.Character and target.Character:FindFirstChild("Head") then
+Camera.CFrame = CFrame.new(Camera.CFrame.Position, target.Character.Head.Position)
+end
+end
+
+end)
+
+RunService.RenderStepped:Connect(function()
+if WalkSpeedEnabled then
+Character = LocalPlayer.Character
+if Character then
+Humanoid = Character:FindFirstChild("Humanoid")
+if Humanoid then
+Humanoid.WalkSpeed = CustomWalkSpeed
+end
+end
+end
+end)
+
+RunService.Stepped:Connect(function()
+if NoClipEnabled then
+pcall(function()
+Character = LocalPlayer.Character
+if Character then
+for _, part in pairs(Character:GetDescendants()) do
+if part:IsA("BasePart") then
+part.CanCollide = false
+end
+end
+
+if Character:FindFirstChild("HumanoidRootPart") then
+Character.HumanoidRootPart.Velocity = Vector3.new(0, 0, 0)
+end
+
+if Character:FindFirstChild("Humanoid") then
+local hum = Character.Humanoid
+if hum:GetState() == Enum.HumanoidStateType.Climbing then
+hum:ChangeState(Enum.HumanoidStateType.Freefall)
+end
+end
+end
+end)
+
+end
+
+end)
+
+UserInputService.JumpRequest:Connect(function()
+if InfiniteJumpEnabled then
+Character = LocalPlayer.Character
+if Character then
+Humanoid = Character:FindFirstChild("Humanoid")
+if Humanoid then
+Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+end
+end
+end
+end)
+
+spawn(function()
+while true do
+UpdateTargetPlayers()
+wait(1)
+end
+end)
+
+Players.PlayerAdded:Connect(function()
+wait(0.5)
+UpdateTargetPlayers()
+end)
+
+Players.PlayerRemoving:Connect(function()
+wait(0.5)
+UpdateTargetPlayers()
+end)
+
+LocalPlayer.CharacterAdded:Connect(function(newCharacter)
+Character = newCharacter
+HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+Humanoid = Character:WaitForChild("Humanoid")
+LastRespawnTime = tick()
+
+print("[System] Character respawned - 15 second teleport cooldown active")
+
+Rayfield:Notify({
+Title = "Respawned",
+Content = "15s teleport cooldown active",
+Duration = 3,
+Image = 4483362458
+})
+
+end)
+
+UpdateTargetPlayers()
+
+print("[Script] All systems initialized!")
+print("[Hitbox] Ready with Team Colors")
+print("[Aimbot] 3 Types Ready - Police/Inmates/Criminal")
+print("[Movement] WalkSpeed, NoClip [MAX LEVEL], Infinite Jump Ready")
+print("[Teleport] Location teleports ready with cooldowns")
+print("[Cooldown] 15s after respawn & 10s between teleports")
+print("[Gun] Enhanced detection with SUCCESS/FAILED system")
+
+Rayfield:Notify({
+Title = "ZYHRX HUB [BETA]",
+Content = "> PRISON LIFE SCRIPT Ready!",
+Duration = 5,
+Image = 4483362458
